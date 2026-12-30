@@ -1,21 +1,18 @@
 <!doctype html>
 <html lang="ko"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>일본 가기 전 10문장</title>
-<meta name="description" content="식당, 카페, 편의점, 드럭스토어, 호텔, 전철에서 쓰는 일본어를 듣고, 점원에게 보여주고, 퀴즈로 익히는 여행 일본어 앱.">
-<meta name="claude:search" content="식당, 카페, 편의점, 드럭스토어, 호텔, 전철에서 쓰는 여행 일본어 문장 앱. 듣기, 크게 보여주기, 저장, 퀴즈를 지원한다.">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600&display=swap" rel="stylesheet">
+<meta name="description" content="여행 날짜에 맞춰 하루 분량을 정하고 일본어 120문장을 카드, 퀴즈, 간격 복습으로 익히는 앱. 주변 가게 지도 포함.">
+<meta name="claude:search" content="여행 일본어 120문장을 카드와 퀴즈, 간격 복습으로 익히는 학습 앱. 학습 달력과 주변 가게 지도를 제공한다.">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="style.css">
 </head><body>
-<header>
-  <p class="eyebrow">TRAVEL JAPANESE</p>
-  <h1>일본 가기 전 <em>10문장</em></h1>
-  <nav id="places" aria-label="장소"></nav>
-</header>
-<main id="view" aria-live="polite"></main>
+<header id="hd"></header>
+<main id="m"></main>
 <footer>데이터 출처: <a href="https://www.genrank.com">GenRank.com</a></footer>
-<nav id="tabs" aria-label="메뉴"></nav>
-<dialog id="big"><p></p><button>닫기</button></dialog>
+<nav id="nv"></nav>
+<dialog id="dlg"></dialog>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="app.js"></script>
+<script src="map.js"></script>
 </body></html>
