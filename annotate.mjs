@@ -7,6 +7,8 @@ const answers = await json("data/answers.json").catch(() => null);
 if (!answers) process.exit(0);
 const gloss = await json("data/glossary.json");
 const read = await loadReader();
+// 직접 번역해 둔 문장(문장 앞부분이 키)은 기계 번역 대신 사용합니다.
+const manual = Object.entries(await json("data/ko.json"));
 
 let translate = null;
 try {
@@ -30,7 +32,9 @@ for (const [id, data] of Object.entries(answers)) {
   data.sentences = list.sort((x, y) => y.words.length - x.words.length).slice(0, 10);
   for (const s of data.sentences) {
     Object.assign(s, read(s.ja));
-    if (translate) s.ko = await translate(s.ja).catch(() => undefined);
+    s.ko = manual.find(([start]) => s.ja.startsWith(start))?.[1];
+    s.machine = !s.ko;
+    if (!s.ko && translate) s.ko = await translate(s.ja).catch(() => undefined);
     console.log(`${id} | ${s.ja} | ${s.pron} | ${s.ko ?? "-"}`);
   }
   if (translate) data.questionKo = await translate(data.question).catch(() => undefined);

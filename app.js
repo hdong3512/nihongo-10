@@ -205,7 +205,7 @@ function aiPage() {
   const data = AI[place];
   view(`<h1>AI 문장</h1>${placeChips()}${data
     ? `<div class="card"><small>일본 AI에게 물은 질문</small><div class="ja">${esc(data.question)}</div>${data.questionKo ? `<div>${esc(data.questionKo)}</div>` : ""}<small>${esc(data.category)} · ${esc(data.week)} 측정 · 출처: GenRank.com</small></div>
-       <small>AI가 쓴 문장이라 사실과 다를 수 있어요. 해석은 기계 번역이라 어색하거나 틀릴 수 있어요.</small>${(data.sentences || []).map((s) => row(s, `<small>${esc(s.model)}의 답변</small>`)).join("")}`
+       <small>AI가 쓴 문장이라 사실과 다를 수 있어요. '기계 번역' 표시가 있는 해석은 틀릴 수 있어요.</small>${(data.sentences || []).map((s) => row(s, `<small>${esc(s.model)}의 답변${s.machine ? " · 기계 번역" : ""}</small>`)).join("")}`
     : "<p>이 장소는 아직 가져온 AI 답변이 없어요.</p>"}`, pickPlace(aiPage), null, "ai");
 }
 
