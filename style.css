@@ -26,3 +26,6 @@ progress{appearance:none;width:100%;height:6px;border:0;background:var(--soft)}p
 #map{height:56vh;border:1px solid var(--line);border-radius:12px;z-index:0}.dark .leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.9)}
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--fg);max-width:340px;width:90%;text-align:center}dialog::backdrop{background:#0008}
 dialog.big{width:100%;max-width:100%;height:100%;max-height:100%;border:0;border-radius:0}dialog.big p{font-size:clamp(32px,9vw,64px);margin:30vh 0 40px}
+/* 일본어는 띄어쓰기가 없어 글자 단위로 줄을 바꿔야 카드 밖으로 나가지 않습니다. */
+.ja,:lang(ja){word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.card{overflow-wrap:anywhere;min-width:0}.tag{max-width:100%}
