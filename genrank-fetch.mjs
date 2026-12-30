@@ -2,7 +2,7 @@
 import { writeFile } from "node:fs/promises";
 
 const BASE = "https://www.genrank.com/api/v2";
-const PLACES = { ramen: "ラーメン", drugstore: "ドラッグストア", hotel: "ホテル" };
+const PLACES = { ramen: "レストラン", cafe: "カフェ", convenience: "コンビニ", drugstore: "ドラッグストア", hotel: "ホテル", train: "鉄道" };
 
 async function genrank(path, params) {
   const res = await fetch(`${BASE}${path}?${new URLSearchParams(params)}`, {
@@ -34,7 +34,7 @@ if (!process.env.GENRANK_API_KEY) {
 } else {
   const places = {};
   for (const [id, word] of Object.entries(PLACES)) {
-    places[id] = await find(word);
+    try { places[id] = await find(word); } catch (e) { console.log(id, e.message); places[id] = null; }
     console.log(id, places[id] ? `${places[id].category} / ${places[id].question} / 답변 ${places[id].answers.length}개` : "데이터 없음");
   }
   if (!Object.values(places).some(Boolean)) throw new Error("가져온 답변이 없습니다.");
