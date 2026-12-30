@@ -37,6 +37,7 @@ for (const [id, data] of Object.entries(answers)) {
     if (!s.ko && translate) s.ko = await translate(s.ja).catch(() => undefined);
     console.log(`${id} | ${s.ja} | ${s.pron} | ${s.ko ?? "-"}`);
   }
-  if (translate) data.questionKo = await translate(data.question).catch(() => undefined);
+  const q = manual.find(([start]) => data.question?.startsWith(start))?.[1];
+  data.questionKo = q ?? (translate ? await translate(data.question).catch(() => undefined) : undefined);
 }
 await writeFile("data/answers.json", JSON.stringify(answers));
