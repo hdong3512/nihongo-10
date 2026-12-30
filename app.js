@@ -6,7 +6,7 @@ const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const shuf = (a) => a.map((x) => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
 
-let PLACES = [], ALL = [], AI = {}, BACK = null, busy = false, MON = 0, place = "ramen";
+let PLACES = [], ALL = [], AI = {}, TIPS = {}, BACK = null, busy = false, MON = 0, place = "ramen";
 let S = { setup: 0, pick: [], days: 30, start: 0, theme: "system", rate: 0.8, sound: true, c: {}, hist: {}, mark: [], plan: null };
 try { Object.assign(S, JSON.parse(localStorage.getItem("n10"))); } catch {}
 const save = () => { try { localStorage.setItem("n10", JSON.stringify(S)); } catch {} };
@@ -39,7 +39,7 @@ function modal(html, cancel = false, cls = "") {
   });
 }
 
-const tabs = { home: ["학습", () => home()], book: ["회화", () => book()], map: ["지도", () => mapPage()], ai: ["AI 문장", () => aiPage()] };
+const tabs = { home: ["학습", () => home()], book: ["회화", () => book()], map: ["지도", () => mapPage()], ai: ["AI 추천", () => aiPage()] };
 async function leave(to) {
   if (busy && !(await modal("<p>학습을 그만할까요? 퀴즈까지 마쳐야 외운 문장으로 세요.</p>", true))) return;
   busy = false; window.speechSynthesis?.cancel(); to();
@@ -189,8 +189,14 @@ function saved() {
 const placeChips = () => `<div class="chips">${PLACES.map((p) => `<button data-p="${p.id}" class="${p.id === place ? "on" : ""}">${p.icon} ${p.name}</button>`).join("")}</div>`;
 const pickPlace = (page) => ({ "[data-p]": (e) => { place = e.dataset.p; page(); } });
 
+// 더 자연스럽게 들리는 말투 팁 (앱에서 직접 작성)
+const tips = () => `<h2>💬 현지인처럼 말하기</h2>${(TIPS[place] || []).map((t) => row(t, `<small>💡 ${esc(t.tip)}</small>`)).join("")}`;
+
+// GenRank.com 데이터: 여러 AI가 함께 언급한 곳
+const picks = (data) => !data.picks?.length ? "" : `<h2>AI 추천 한줄평</h2><small>AI의 답변이며 실제 이용자 후기가 아니에요. 언급 수는 품질이나 판매 순위가 아니에요.</small>${data.picks.map((p) => `<div class="card"><div class="b"><b>${esc(p.name)}</b><small>AI ${data.total}곳 중 ${p.models.length}곳 언급</small></div>${p.quote ? `<p class="ja" style="font-size:18px">${esc(p.quote.ja)}</p><div class="pron">${esc(p.quote.pron)}</div><div>${esc(p.quote.ko)}</div><small>${esc(p.quote.model)}의 답변${p.quote.machine ? " · 기계 번역" : ""}</small><br><button data-say="${esc(p.quote.ja)}">▶ 듣기</button>` : ""}</div>`).join("")}`;
+
 function book() {
-  view(`<h1>회화</h1><input id="q" type="search" placeholder="한국어나 일본어로 검색 (예: 화장실)" aria-label="문장 검색">${placeChips()}<div id="list"></div><small>회화 문장은 앱에서 직접 작성한 예시입니다.</small>`, pickPlace(book), null, "book");
+  view(`<h1>회화</h1><input id="q" type="search" placeholder="한국어나 일본어로 검색 (예: 화장실)" aria-label="문장 검색">${placeChips()}${tips()}<h2>기본 회화</h2><div id="list"></div><small>회화 문장은 앱에서 직접 작성한 예시입니다.</small>`, pickPlace(book), null, "book");
   const draw = () => {
     const q = $("#q").value.trim(), list = q ? ALL.filter((s) => s.ko.includes(q) || s.ja.includes(q)) : ALL.filter((s) => s.place === place);
     $("#list").innerHTML = list.length ? list.map((s) => row(s)).join("") : "<p>찾는 문장이 없어요.</p>";
@@ -203,9 +209,9 @@ function book() {
 
 function aiPage() {
   const data = AI[place];
-  view(`<h1>AI 문장</h1>${placeChips()}${data
+  view(`<h1>AI 추천</h1>${placeChips()}${data
     ? `<div class="card"><small>일본 AI에게 물은 질문</small><div class="ja">${esc(data.question)}</div>${data.questionKo ? `<div>${esc(data.questionKo)}</div>` : ""}<small>${esc(data.category)} · ${esc(data.week)} 측정 · 출처: GenRank.com</small></div>
-       <small>AI가 쓴 문장이라 사실과 다를 수 있어요. '기계 번역' 표시가 있는 해석은 틀릴 수 있어요.</small>${(data.sentences || []).map((s) => row(s, `<small>${esc(s.model)}의 답변${s.machine ? " · 기계 번역" : ""}</small>`)).join("")}`
+       <small>AI가 쓴 문장이라 사실과 다를 수 있어요. '기계 번역' 표시가 있는 해석은 틀릴 수 있어요.</small>${picks(data)}<h2>답변 속 문장</h2>${(data.sentences || []).map((s) => row(s, `<small>${esc(s.model)}의 답변${s.machine ? " · 기계 번역" : ""}</small>`)).join("")}`
     : "<p>이 장소는 아직 가져온 AI 답변이 없어요.</p>"}`, pickPlace(aiPage), null, "ai");
 }
 
@@ -228,6 +234,7 @@ addEventListener("load", () => {
     PLACES = data.places; ALL = PLACES.flatMap((p) => p.sentences.map((s) => ({ ...s, place: p.id })));
     PLACES.forEach((p) => (p.sentences = ALL.filter((s) => s.place === p.id)));
     home();
+    json("data/tips.json").then((d) => (TIPS = d)).catch(() => {});
     json("data/answers.json").catch(() => json(PAGES_URL)).then((d) => (AI = d)).catch(() => {});
   }).catch(() => ($("#m").textContent = "문장을 불러오지 못했습니다."));
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});

@@ -37,6 +37,15 @@ for (const [id, data] of Object.entries(answers)) {
     if (!s.ko && translate) s.ko = await translate(s.ja).catch(() => undefined);
     console.log(`${id} | ${s.ja} | ${s.pron} | ${s.ko ?? "-"}`);
   }
+  for (const p of data.picks || []) {
+    const s = p.quote;
+    if (!s) continue;
+    Object.assign(s, read(s.ja));
+    s.ko = manual.find(([start]) => s.ja.startsWith(start))?.[1];
+    s.machine = !s.ko;
+    if (!s.ko && translate) s.ko = await translate(s.ja).catch(() => undefined);
+    console.log(`PICK ${id} | ${p.name} | ${p.models.length} | ${s.ja} | ${s.ko ?? "-"}`);
+  }
   const q = manual.find(([start]) => data.question?.startsWith(start))?.[1];
   data.questionKo = q ?? (translate ? await translate(data.question).catch(() => undefined) : undefined);
 }
