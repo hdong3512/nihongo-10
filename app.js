@@ -47,6 +47,8 @@ function quiz(list, n, score) {
 }
 
 function live() {
+  // 서버 함수가 있는 배포 주소(Vercel)에서만 버튼을 보여줍니다.
+  if (!location.hostname.endsWith(".vercel.app")) return $("#live").replaceChildren();
   const box = el("div");
   const load = button("실제 일본 AI 답변 원문 불러오기", async () => {
     const chosen = place.id; load.disabled = true; load.textContent = "불러오는 중…";
