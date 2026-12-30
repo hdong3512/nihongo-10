@@ -1,0 +1,38 @@
+// GenRank.com 답변(data/answers.json)에서 문장을 뽑아 읽기·한글 발음·한국어 기계 번역을 붙입니다.
+import { readFile, writeFile } from "node:fs/promises";
+import { loadReader } from "./pron.mjs";
+
+const json = async (f) => JSON.parse(await readFile(f, "utf8"));
+const answers = await json("data/answers.json").catch(() => null);
+if (!answers) process.exit(0);
+const gloss = await json("data/glossary.json");
+const read = await loadReader();
+
+let translate = null;
+try {
+  const { pipeline } = await import("@huggingface/transformers");
+  const model = await pipeline("translation", "Xenova/m2m100_418M", { dtype: "q8" }); // M2M100 (MIT)
+  translate = async (ja) => (await model(ja, { src_lang: "ja", tgt_lang: "ko", max_new_tokens: 128 }))[0].translation_text;
+} catch (e) { console.log(`::warning::번역 모델을 불러오지 못했습니다: ${e.message}`); }
+
+for (const [id, data] of Object.entries(answers)) {
+  if (!data) continue;
+  const seen = new Set(), list = [];
+  for (const a of data.answers) {
+    const plain = a.text.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/https?:\/\/\S+/g, "").replace(/[*#>`|_]|^\s*(?:[-・]|\d+\.)\s*/gm, "");
+    for (const raw of plain.match(/[^。？！\n]+[。？！]/g) || []) {
+      const ja = raw.trim();
+      if (ja.length < 10 || ja.length > 60 || !/[ぁ-ん]/.test(ja) || seen.has(ja)) continue;
+      seen.add(ja);
+      list.push({ ja, words: gloss.filter((g) => ja.includes(g.w)).slice(0, 4), model: a.model });
+    }
+  }
+  data.sentences = list.sort((x, y) => y.words.length - x.words.length).slice(0, 10);
+  for (const s of data.sentences) {
+    Object.assign(s, read(s.ja));
+    if (translate) s.ko = await translate(s.ja).catch(() => undefined);
+    console.log(`${id} | ${s.ja} | ${s.pron} | ${s.ko ?? "-"}`);
+  }
+  if (translate) data.questionKo = await translate(data.question).catch(() => undefined);
+}
+await writeFile("data/answers.json", JSON.stringify(answers));

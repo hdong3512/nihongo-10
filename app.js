@@ -6,7 +6,7 @@ const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const shuf = (a) => a.map((x) => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
 
-let PLACES = [], ALL = [], GLOSS = [], AI = {}, BACK = null, busy = false, MON = 0, place = "ramen";
+let PLACES = [], ALL = [], AI = {}, BACK = null, busy = false, MON = 0, place = "ramen";
 let S = { setup: 0, pick: [], days: 30, start: 0, theme: "system", rate: 0.8, sound: true, c: {}, hist: {}, mark: [], plan: null };
 try { Object.assign(S, JSON.parse(localStorage.getItem("n10"))); } catch {}
 const save = () => { try { localStorage.setItem("n10", JSON.stringify(S)); } catch {} };
@@ -65,7 +65,7 @@ function view(html, on = {}, back = null, tab = "home") {
 
 const star = (id) => `<button class="g" data-mark="${esc(id)}" aria-label="저장">${S.mark.includes(id) ? "★" : "☆"}</button>`;
 const words = (s) => (s.words || []).map((w) => `<span class="tag">${esc(w.w)}（${esc(w.r)}）${esc(w.m)}</span>`).join("");
-const row = (s, extra = "") => `<div class="card"><div class="ja">${esc(s.ja)}</div>${s.kana ? `<small>${esc(s.kana)}</small>` : ""}${s.ko ? `<div>${esc(s.ko)}</div>` : ""}${extra}<div>${words(s)}</div><div class="b"><span><button data-say="${esc(s.ja)}">▶ 듣기</button> <button data-big="${esc(s.ja)}">크게 보여주기</button></span>${star(s.ja)}</div></div>`;
+const row = (s, extra = "") => `<div class="card"><div class="ja">${esc(s.ja)}</div>${s.kana ? `<small>${esc(s.kana)}</small>` : ""}${s.pron ? `<div class="pron">${esc(s.pron)}</div>` : ""}${s.ko ? `<div>${esc(s.ko)}</div>` : ""}${extra}<div>${words(s)}</div><div class="b"><span><button data-say="${esc(s.ja)}">▶ 듣기</button> <button data-big="${esc(s.ja)}">크게 보여주기</button></span>${star(s.ja)}</div></div>`;
 
 // 첫 설정: 갈 장소와 여행까지 남은 날
 function setup(pick = PLACES.map((p) => p.id), days = 30) {
@@ -124,7 +124,7 @@ function study(set) {
     };
     const back = () => {
       const s = q[i];
-      view(`<p>${round}회차 ${i + 1}/${q.length}</p><div class="card flip"><div class="ja">${esc(s.ja)}</div><small>${esc(s.kana)}</small><h2>${esc(s.ko)}</h2><div>${words(s)}</div><button data-say="${esc(s.ja)}">▶ 듣기</button></div>
+      view(`<p>${round}회차 ${i + 1}/${q.length}</p><div class="card flip"><div class="ja">${esc(s.ja)}</div><small>${esc(s.kana)}</small><div class="pron">${esc(s.pron)}</div><h2>${esc(s.ko)}</h2><div>${words(s)}</div><button data-say="${esc(s.ja)}">▶ 듣기</button></div>
         <div class="row">${RN.map((n, r) => `<button class="r${r}" data-r="${r}">${n}</button>`).join("")}</div>`,
       { "[data-r]": (e) => { const r = +e.dataset.r; res[s.ja] = r; worst[s.ja] = Math.min(r, worst[s.ja] ?? 2); ++i < q.length ? front() : stats(); } }, home);
     };
@@ -201,25 +201,11 @@ function book() {
   $("#q").oninput = draw; draw();
 }
 
-// GenRank.com에서 받은 AI 답변을 문장으로 나눠 학습 카드로 만듭니다.
-function realSentences(data) {
-  const seen = new Set(), out = [];
-  for (const a of data.answers) {
-    const plain = a.text.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/https?:\/\/\S+/g, "").replace(/[*#>`|_]|^\s*(?:[-・]|\d+\.)\s*/gm, "");
-    for (const raw of plain.match(/[^。？！\n]+[。？！]/g) || []) {
-      const ja = raw.trim();
-      if (ja.length < 10 || ja.length > 60 || !/[ぁ-ん]/.test(ja) || seen.has(ja)) continue;
-      seen.add(ja);
-      out.push({ ja, words: GLOSS.filter((g) => ja.includes(g.w)).slice(0, 4), model: a.model });
-    }
-  }
-  return out.sort((x, y) => y.words.length - x.words.length).slice(0, 10);
-}
 function aiPage() {
   const data = AI[place];
   view(`<h1>AI 문장</h1>${placeChips()}${data
-    ? `<div class="card"><small>일본 AI에게 물은 질문</small><div class="ja">${esc(data.question)}</div><small>${esc(data.category)} · ${esc(data.week)} 측정 · 출처: GenRank.com</small></div>
-       <small>AI가 쓴 문장이라 사실과 다를 수 있어요. 번역 대신 핵심 단어를 표시해요.</small>${realSentences(data).map((s) => row(s, `<small>${esc(s.model)}의 답변</small>`)).join("")}`
+    ? `<div class="card"><small>일본 AI에게 물은 질문</small><div class="ja">${esc(data.question)}</div>${data.questionKo ? `<div>${esc(data.questionKo)}</div>` : ""}<small>${esc(data.category)} · ${esc(data.week)} 측정 · 출처: GenRank.com</small></div>
+       <small>AI가 쓴 문장이라 사실과 다를 수 있어요. 해석은 기계 번역이라 어색하거나 틀릴 수 있어요.</small>${(data.sentences || []).map((s) => row(s, `<small>${esc(s.model)}의 답변</small>`)).join("")}`
     : "<p>이 장소는 아직 가져온 AI 답변이 없어요.</p>"}`, pickPlace(aiPage), null, "ai");
 }
 
@@ -238,8 +224,8 @@ function settings() {
 
 const json = (url) => fetch(url).then((r) => { if (!r.ok) throw new Error(); return r.json(); });
 addEventListener("load", () => {
-  Promise.all([json("data/sample.json"), json("data/glossary.json")]).then(([data, gl]) => {
-    PLACES = data.places; GLOSS = gl; ALL = PLACES.flatMap((p) => p.sentences.map((s) => ({ ...s, place: p.id })));
+  json("data/sample.json").then((data) => {
+    PLACES = data.places; ALL = PLACES.flatMap((p) => p.sentences.map((s) => ({ ...s, place: p.id })));
     PLACES.forEach((p) => (p.sentences = ALL.filter((s) => s.place === p.id)));
     home();
     json("data/answers.json").catch(() => json(PAGES_URL)).then((d) => (AI = d)).catch(() => {});

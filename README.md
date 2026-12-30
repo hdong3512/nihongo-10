@@ -8,6 +8,7 @@
 - AI 문장: GenRank.com의 일본 AI 답변에서 뽑은 문장
 
 학습 구조는 같은 제작자의 앱 Le Mot(github.com/ra4vie/lemot)을 바탕으로 했습니다.
+한글 발음: kuromoji(Apache-2.0). AI 문장 해석: M2M100(MIT) 기계 번역.
 지도: © OpenStreetMap 기여자(Overpass API), Leaflet 1.9.4(BSD-2-Clause).
 
 ## GenRank.com API 사용
