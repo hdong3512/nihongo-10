@@ -8,7 +8,7 @@ if (!answers) process.exit(0);
 const gloss = await json("data/glossary.json");
 const read = await loadReader();
 // 직접 번역해 둔 문장(문장 앞부분이 키)은 기계 번역 대신 사용합니다.
-const manual = Object.entries(await json("data/ko.json"));
+const manual = Object.entries(await json("data/ko.json")).sort((a, b) => b[0].length - a[0].length);
 
 let translate = null;
 try {
