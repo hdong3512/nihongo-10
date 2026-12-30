@@ -46,21 +46,19 @@ function quiz(list, n, score) {
   c.append(...buttons); $("#view").replaceChildren(c);
 }
 
+// genrank-fetch.mjs가 배포 때 GenRank.com API로 받아 둔 답변을 보여줍니다.
+let answers = {};
 function live() {
-  // 서버 함수가 있는 배포 주소(Vercel)에서만 버튼을 보여줍니다.
-  if (!location.hostname.endsWith(".vercel.app")) return $("#live").replaceChildren();
+  const data = answers[place.id];
+  if (!data) return $("#live").replaceChildren();
   const box = el("div");
-  const load = button("실제 일본 AI 답변 원문 불러오기", async () => {
-    const chosen = place.id; load.disabled = true; load.textContent = "불러오는 중…";
-    try {
-      const res = await fetch(`/api/answers?place=${chosen}`);
-      if (!res.ok) throw new Error();
-      const data = await res.json();
-      box.replaceChildren(el("h2", data.question), el("p", `${data.week} 측정 · 출처: GenRank.com`, "sub"));
-      data.answers.forEach((a) => { const d = el("details"); d.append(el("summary", a.model), el("pre", a.text)); box.append(d); });
-    } catch { load.disabled = false; load.textContent = "불러오지 못했습니다. 다시 시도"; }
+  box.append(el("h2", "일본 AI의 실제 답변"), el("p", data.question, "ja"), el("p", `${data.week} 측정 · 출처: GenRank.com`, "sub"));
+  data.answers.forEach((a) => {
+    const d = el("details");
+    d.append(el("summary", a.model), button("🔊 듣기", () => speak(a.text)), el("pre", a.text));
+    box.append(d);
   });
-  box.append(load); $("#live").replaceChildren(box);
+  $("#live").replaceChildren(box);
 }
 
 function choose(p) {
@@ -74,3 +72,5 @@ fetch("data/sample.json").then((r) => r.json()).then((data) => {
   places.forEach((p) => { const b = button(`${p.icon} ${p.name}`, () => choose(p)); b.dataset.id = p.id; $("#places").append(b); });
   choose(places[0]);
 }).catch(() => { $("#view").textContent = "문장을 불러오지 못했습니다."; });
+
+fetch("data/answers.json").then((r) => (r.ok ? r.json() : {})).then((data) => { answers = data; if (place) live(); }).catch(() => {});
