@@ -13,11 +13,12 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - name: Create Android project
         run: |
-          mkdir -p www && cp -r index.html style.css app.js map.js sw.js data www/
-          npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          mkdir -p www && cp -r index.html style.css app.js map.js sw.js data f www/
+          npm init -y >/dev/null
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor-community/text-to-speech@6
           echo '{"appId":"io.github.hdong3512.nihongo10","appName":"일본 가기 전 10문장","webDir":"www"}' > capacitor.config.json
           npx cap add android
-          sed -i 's#</manifest>#<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/><uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/></manifest>#' android/app/src/main/AndroidManifest.xml
+          sed -i 's#</manifest>#<queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries><uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/><uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/></manifest>#' android/app/src/main/AndroidManifest.xml
       - name: Keep the same debug signing key
         uses: actions/cache@v4
         with:

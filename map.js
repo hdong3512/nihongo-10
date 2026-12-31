@@ -8,6 +8,23 @@ function mentioned(tags) {
   return [tags.brand, tags["brand:ja"], tags["name:ja"], tags.name].some((n) => n && n.length >= 3 && text.includes(n));
 }
 
+// 벡터 지도(OpenFreeMap)는 확대해도 선명하고, 지명을 한국어로 보여줄 수 있습니다.
+let style;
+async function baseLayer(target) {
+  const raster = () => L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, detectRetina: true, attribution: "© OpenStreetMap" }).addTo(target);
+  if (!window.maplibregl || !L.maplibreGL) return raster();
+  try {
+    if (!style) {
+      const res = await fetch("https://tiles.openfreemap.org/styles/liberty");
+      if (!res.ok) throw new Error();
+      style = await res.json();
+      for (const l of style.layers) if (JSON.stringify(l.layout?.["text-field"] ?? "").includes("name")) l.layout["text-field"] = ["coalesce", ["get", "name:ko"], ["get", "name"]];
+    }
+    if (map !== target) return;
+    L.maplibreGL({ style, attribution: 'OpenFreeMap © OpenMapTiles · © OpenStreetMap' }).addTo(target);
+  } catch { if (map === target) raster(); }
+}
+
 function mapPage() {
   view(`<h1>지도</h1>${placeChips()}<div class="chips">${Object.keys(CITIES).map((c) => `<button data-c="${c}">${c}</button>`).join("")}<button id="me">📍 내 주변</button></div>
     <div id="map"></div><p id="info" aria-live="polite"><small>지도를 옮긴 뒤 '이 지역에서 찾기'를 누르세요.</small></p><button class="p" id="find">이 지역에서 찾기</button>`,
@@ -21,8 +38,8 @@ function mapPage() {
   }, null, "map");
   if (!window.L) return ($("#info").textContent = "지도를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.");
   map?.remove();
-  map = L.map("map").setView(center, 16);
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
+  map = L.map("map", { maxZoom: 19 }).setView(center, 16);
+  baseLayer(map);
   map.on("moveend", () => (center = [map.getCenter().lat, map.getCenter().lng]));
   search();
 }

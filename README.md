@@ -1,27 +1,34 @@
 # 일본 가기 전 10문장 (nihongo-10)
 
-여행 날짜에 맞춰 하루 분량을 정하고 일본어 120문장을 익히는 웹 앱입니다.
+여행 회화부터 일본어 단어·예문 약 1만 2천 개를 익히는 웹·안드로이드 앱입니다.
 
-- 카드 3회(모름·헷갈림·알아요) → 4지선다 퀴즈 → 1·3·7·14·30·60일 간격 복습
-- 학습 달력, 학습 현황, 저장, 검색, 크게 보여주기
-- 주변 가게 지도: GenRank.com의 AI 답변에 이름이 나온 곳은 ★
-- AI 문장: GenRank.com의 일본 AI 답변에서 뽑은 문장
+- 목표 레벨(여행·초급·예문·중급·고급)과 기간 → 하루 분량 → 카드 3회 → 퀴즈 → 1·3·7·14·30·60일 간격 복습
+- 학습 달력, 학습 현황, 북마크, 단어장, 검색
+- 주변 가게 지도, AI 추천
 
-학습 구조는 같은 제작자의 앱 Le Mot(github.com/ra4vie/lemot)을 바탕으로 했습니다.
-한글 발음: kuromoji(Apache-2.0). AI 문장 해석: M2M100(MIT) 기계 번역.
-지도: © OpenStreetMap 기여자(Overpass API), Leaflet 1.9.4(BSD-2-Clause).
+화면·설정·학습 코드는 같은 제작자의 앱 Le Mot(github.com/ra4vie/lemot)을 바탕으로 했습니다.
 
-## GenRank.com API 사용
-[`genrank-fetch.mjs`](genrank-fetch.mjs)가 배포 때 아래 API를 호출합니다. 출처: GenRank.com
-- `GET /categories`
-- `GET /categories/{key}/questions`
-- `GET /questions/{slug}/results`
+## GenRank.com API를 어디에 쓰나
+[`genrank-fetch.mjs`](genrank-fetch.mjs)가 배포 때 `GET /categories`, `GET /categories/{key}/questions`, `GET /questions/{slug}/results`를 호출해 `data/answers.json`을 만듭니다.
 
-회화와 학습 카드의 문장은 직접 작성한 예시이며 GenRank 데이터가 아닙니다.
+| 화면 | 쓰는 데이터 |
+| --- | --- |
+| AI 추천 | 일본 AI에게 한 질문, 여러 AI가 언급한 곳, 답변 속 문장 |
+| 지도 | AI 답변에 이름이 나온 가게에 ★ |
+
+단어·예문·회화·퀴즈·복습·음성에는 쓰지 않습니다. 출처: GenRank.com
+
+## 데이터와 라이선스
+- 단어: 국립국어원 [한국어기초사전](https://krdict.korean.go.kr) (CC BY-SA 2.0 KR). `data/words.json`의 단어 부분은 같은 조건으로 배포합니다.
+- 예문: [TUFS Asian Language Parallel Corpus](https://github.com/matbahasa/TALPCo) (CC BY 4.0)
+- 데이터 만들기: `tools/build-data.py`, `tools/build-data.mjs`
+- 한글 발음: kuromoji (Apache-2.0). AI 문장 해석: 직접 번역 또는 M2M100 (MIT)
+- 지도: OpenFreeMap, © OpenStreetMap 기여자, Leaflet (BSD-2), MapLibre GL (BSD-3)
+- 음성: 브라우저 음성, 안드로이드는 @capacitor-community/text-to-speech (MIT)
 
 ## 배포 (GitHub Pages)
 1. Settings → Secrets and variables → Actions에 `GENRANK_API_KEY`를 추가합니다.
 2. Settings → Pages → Source를 **GitHub Actions**로 바꿉니다.
-3. Actions → Deploy Pages → Run workflow.
+3. push하면 사이트와 APK·AAB(`builds` 브랜치)가 만들어집니다.
 
 AI 도구(Claude)를 사용해 만들었습니다.
