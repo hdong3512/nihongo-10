@@ -1,5 +1,7 @@
 name: Android build
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -16,12 +18,31 @@ jobs:
           echo '{"appId":"io.github.hdong3512.nihongo10","appName":"일본 가기 전 10문장","webDir":"www"}' > capacitor.config.json
           npx cap add android
           sed -i 's#</manifest>#<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/><uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/></manifest>#' android/app/src/main/AndroidManifest.xml
+      - name: Keep the same debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: debug-keystore-v1
       - name: Build APK and AAB
         working-directory: android
-        run: ./gradlew assembleDebug bundleRelease
+        run: |
+          mkdir -p ~/.android
+          [ -f ~/.android/debug.keystore ] || keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          sed -i "s/versionCode 1$/versionCode $GITHUB_RUN_NUMBER/" app/build.gradle
+          ./gradlew assembleDebug bundleRelease
       - uses: actions/upload-artifact@v4
         with:
           name: nihongo-10-android
           path: |
             android/app/build/outputs/apk/debug/*.apk
             android/app/build/outputs/bundle/release/*.aab
+      - name: Publish files to the builds branch
+        if: github.ref == 'refs/heads/main'
+        run: |
+          mkdir out
+          cp android/app/build/outputs/apk/debug/*.apk out/nihongo-10.apk
+          cp android/app/build/outputs/bundle/release/*.aab out/nihongo-10.aab
+          echo "$GITHUB_SHA" > out/commit.txt
+          cd out && git init -q -b builds
+          git add . && git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "build $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" builds
