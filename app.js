@@ -315,19 +315,54 @@ const talk = (s, extra = "") => `<div class="card"><div class="ja">${esc(s.ja)}<
 // 더 자연스럽게 들리는 말투 팁 (앱에서 직접 작성)
 const tips = () => `<h2>💬 현지인처럼 말하기</h2>${(TIPS[place] || []).map((t) => talk(t, `<small>💡 ${esc(t.tip)}</small>`)).join("")}`;
 
-// GenRank.com 데이터: 여러 AI가 함께 언급한 곳
-const picks = (data) => !data.picks?.length ? "" : `<h2>AI 추천 한줄평</h2><small>AI의 답변이며 실제 이용자 후기가 아니에요. 언급 수는 품질이나 판매 순위가 아니에요.</small>${data.picks.map((p) => `<div class="card"><div class="b"><b>${esc(p.name)}</b><small>AI ${data.total}곳 중 ${p.models.length}곳 언급</small></div>${p.quote ? `<p class="ja" style="font-size:18px">${esc(p.quote.ja)}</p><div class="pron">${esc(p.quote.pron)}</div><div>${esc(p.quote.ko)}</div><small>${esc(p.quote.model)}의 답변${p.quote.machine ? " · 기계 번역" : ""}</small><br><button data-say="${esc(p.quote.ja)}">▶ 듣기</button>` : ""}</div>`).join("")}`;
-
 function book() {
   view(`<h1>회화</h1>${placeChips()}${tips()}<h2>기본 회화</h2>${ALL.filter((s) => s.place === place && !s.tip).map((s) => talk(s)).join("")}<small>회화 문장은 앱에서 직접 작성한 예시입니다.</small>`, pickPlace(book), null, "book");
 }
 
+// AI 추천: GenRank.com의 일본 AI 답변에 나온 내용으로, 현지에서 쓸 말과 단어를 골라 학습합니다.
+let SIT = { situations: {}, names: {} };
+const register = (w) => { if (!ID.has(w.id)) { ID.set(w.id, w); ALL.push(w); } return ID.get(w.id); };
+const phrase = (ja, ko, pron, kana = "") => register({ id: ja, ja, ko, pron, kana, say: ja, lv: "AI" });
+
+function aiLesson(data) {
+  const answers = data.answers || [], models = new Set(answers.map((a) => a.model)).size;
+  const who = (test) => new Set(answers.filter((a) => test(a.text)).map((a) => a.model)).size;
+  // 1. AI 답변에서 언급된 상황만 골라, 그때 쓸 표현을 보여줍니다.
+  const situations = (SIT.situations[place] || []).map((s) => {
+    const re = new RegExp(s.match), n = who((t) => re.test(t));
+    const proof = (data.sentences || []).find((x) => re.test(x.ja) && x.ko && !x.machine);
+    return n ? { ...s, n, proof, item: phrase(s.ja, s.ko, s.pron, s.kana) } : null;
+  }).filter(Boolean).sort((a, b) => b.n - a.n);
+  // 2. AI가 추천한 이름을 넣은 문장
+  const names = (data.picks || []).slice(0, 3).map((p) => ({
+    ...p,
+    lines: (SIT.names[place] || SIT.names.default || []).map((f) => phrase(f.ja.replaceAll("{n}", p.name), f.ko.replaceAll("{n}", p.name), f.pron.replaceAll("○○", p.name))),
+  }));
+  // 3. AI 답변에 자주 나온 단어 (사전에 있는 두 글자 이상의 한자·가타카나 단어)
+  const seen = new Set();
+  const vocab = ALL.filter((w) => w.pos && w.ja.length >= 2 && /^[一-龯々ァ-ヺー]+$/.test(w.ja))
+    .map((w) => ({ w, n: who((t) => t.includes(w.ja)) })).filter((x) => x.n >= 2)
+    .sort((a, b) => b.n - a.n || LEVELS.indexOf(a.w.lv) - LEVELS.indexOf(b.w.lv))
+    .filter(({ w }) => !seen.has(w.ja) && seen.add(w.ja)).slice(0, 10);
+  return { models, situations, names, vocab };
+}
+
 function aiPage() {
-  const data = AI[place];
-  view(`<h1>AI 추천</h1>${placeChips()}${data
-    ? `<div class="card"><small>일본 AI에게 물은 질문</small><div class="ja">${esc(data.question)}</div>${data.questionKo ? `<div>${esc(data.questionKo)}</div>` : ""}<small>${esc(data.category)} · ${esc(data.week)} 측정 · 출처: GenRank.com</small></div>
-       <small>AI가 쓴 문장이라 사실과 다를 수 있어요. '기계 번역' 표시가 있는 해석은 틀릴 수 있어요.</small>${picks(data)}<h2>답변 속 문장</h2>${(data.sentences || []).map((s) => talk(s, `<small>${esc(s.model)}의 답변${s.machine ? " · 기계 번역" : ""}</small>`)).join("")}`
-    : "<p>이 장소는 아직 가져온 AI 답변이 없어요.</p>"}`, pickPlace(aiPage), null, "ai");
+  const data = AI[place], x = data && aiLesson(data);
+  const card = (w, head = "", foot = "") => `<div class="card">${head}<div class="ja">${esc(w.ja)}</div>${w.pron ? `<div class="pron">${esc(w.pron)}</div>` : ""}<div><b>${esc(w.ko)}</b></div>${foot}<div class="b"><span><button data-say="${esc(w.say)}">▶ 듣기</button> <button data-big="${esc(w.ja)}">크게 보여주기</button></span>${star(w.id)}</div></div>`;
+  const body = !x ? "<p>이 장소는 아직 가져온 AI 답변이 없어요.</p>" : `
+    <div class="sec"><small>일본 AI ${x.models}곳에 물어본 질문</small><p class="ja" style="margin:4px 0">${esc(data.question)}</p>${data.questionKo ? `<div>${esc(data.questionKo)}</div>` : ""}
+      ${x.situations.length ? '<button class="p" id="learn">이 상황 표현 학습하기 →</button>' : ""}</div>
+    ${x.situations.length ? `<h2>💬 현지에서 이렇게 말해요</h2>${x.situations.map((s) => card(s.item, `<small>AI ${x.models}곳 중 ${s.n}곳이 말한 상황</small><h2 style="margin:4px 0 8px">${esc(s.title)}</h2>`, s.proof ? `<div class="qx"><small>AI의 설명</small><br>${esc(s.proof.ko)}</div>` : "")).join("")}` : ""}
+    ${x.names.length ? `<h2>📍 AI가 추천한 곳, 이렇게 물어요</h2>${x.names.map((p) => `<div class="card"><div class="b"><b>${esc(p.name)}</b><small>AI ${p.models.length}곳 추천</small></div>${p.lines.map((w) => `<div class="li"><span class="ja" style="font-size:18px">${esc(w.ja)}</span>${spk(w)}<div class="pron">${esc(w.pron)}</div>${esc(w.ko)}</div>`).join("")}</div>`).join("")}` : ""}
+    ${x.vocab.length ? `<h2>📝 AI 답변에 자주 나온 단어</h2>${x.vocab.map(({ w }) => row(w)).join("")}<button class="p" id="vocab">이 단어 ${x.vocab.length}개 학습하기 →</button>` : ""}
+    <p><small>상황과 추천한 곳, 단어는 AI 답변에서 골랐고, 말하기 표현은 앱에서 작성했어요. AI 답변은 사실과 다를 수 있고 실제 이용자 후기가 아니에요.<br>${esc(data.category)} · ${esc(data.week)} 측정 · 출처: GenRank.com</small></p>`;
+  view(`<h1>AI 추천</h1>${placeChips()}${body}`, {
+    ...pickPlace(aiPage),
+    "#learn": () => study(x.situations.map((s) => s.item)),
+    "#vocab": () => study(x.vocab.map((v) => v.w)),
+    "[data-w]": (e) => detail(e.dataset.w, aiPage),
+  }, null, "ai");
 }
 
 function settings() {
@@ -340,7 +375,7 @@ function settings() {
     <p>테마<select id="theme">${opt([["system", "시스템 맞춤"], ["light", "밝게"], ["dark", "어둡게"]], S.theme)}</select></p>
     <p>읽는 속도</p><div class="row seg">${RATES.map((r) => `<button class="${r === S.rate ? "on" : ""}" data-rate="${r}">${r}×</button>`).join("")}</div>
     <p>소리</p>${[["sFront", "앞장 단어 소리"], ["sBack", "뒷장 단어 소리"], ["sEx", "예문 소리"]].map(([k, n]) => `<div class="b li"><span>${n}</span>${sw(snd(k), `data-s="${k}"`)}</div>`).join("")}<button style="width:100%" id="test">🔊 소리 시험</button>
-    <details><summary>GenRank API가 쓰이는 곳</summary><p>① AI 추천 탭: 질문, 언급된 곳, 답변 속 문장<br>② 지도 탭: AI 답변에 이름이 나온 가게에 ★<br><br>단어·예문·회화·퀴즈·복습·음성에는 쓰지 않아요.</p></details></div>
+    <details><summary>GenRank API가 쓰이는 곳</summary><p>① AI 추천 탭: 질문, AI가 말한 상황, 추천한 곳, 자주 나온 단어<br>② 지도 탭: AI 답변에 이름이 나온 가게에 ★<br><br>단어·예문·회화·퀴즈·복습·음성에는 쓰지 않아요.</p></details></div>
     <p><small>단어: 국립국어원 한국어기초사전 (CC BY-SA 2.0 KR)<br>예문: TUFS Asian Language Parallel Corpus (CC BY 4.0)<br>지도: OpenFreeMap, OpenMapTiles, © OpenStreetMap, Leaflet, MapLibre<br>AI 답변: GenRank.com</small></p>`,
   {
     "#vf": () => { S.verb = S.verb === false; S.plan = null; save(); again(); },
@@ -359,8 +394,8 @@ function settings() {
 const json = (url) => fetch(url).then((r) => { if (!r.ok) throw new Error(); return r.json(); });
 addEventListener("load", () => {
   window.speechSynthesis?.getVoices();
-  Promise.all([json("data/sample.json"), json("data/words.json"), json("data/tips.json")]).then(([data, dict, tipData]) => {
-    PLACES = data.places; TIPS = tipData;
+  Promise.all([json("data/sample.json"), json("data/words.json"), json("data/tips.json"), json("data/situations.json")]).then(([data, dict, tipData, sit]) => {
+    PLACES = data.places; TIPS = tipData; SIT = sit;
     const add = (w) => { if (ID.has(w.id)) return; w.say = w.say || w.ja; w.kana = w.kana || ""; w.pron = w.pron || ""; ID.set(w.id, w); ALL.push(w); };
     PLACES.forEach((p) => {
       p.sentences.forEach((s) => add({ ...s, id: s.ja, lv: "여행", place: p.id }));

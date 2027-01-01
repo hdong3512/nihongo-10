@@ -50,3 +50,13 @@ for (const [id, data] of Object.entries(answers)) {
   data.questionKo = q ?? (translate ? await translate(data.question).catch(() => undefined) : undefined);
 }
 await writeFile("data/answers.json", JSON.stringify(answers));
+
+// 앱의 'AI 추천' 탭에 무엇이 뽑히는지 배포 기록에 남깁니다. (app.js 의 aiLesson 과 같은 조건)
+const sit = await json("data/situations.json"), dict = await json("data/words.json");
+for (const [id, data] of Object.entries(answers)) {
+  if (!data) continue;
+  const who = (test) => new Set(data.answers.filter((a) => test(a.text)).map((a) => a.model)).size;
+  const hits = (sit.situations[id] || []).map((s) => `${s.title}(${who((t) => new RegExp(s.match).test(t))})`);
+  const vocab = [...new Map(dict.words.filter((w) => w[4] !== "x" && w[0].length >= 2 && /^[一-龯々ァ-ヺー]+$/.test(w[0])).map((w) => [w[0], [w[0], w[3], who((t) => t.includes(w[0]))]])).values()].filter((w) => w[2] >= 2).sort((a, b) => b[2] - a[2]).slice(0, 14);
+  console.log(`LESSON ${id} | ${hits.join(", ")} | ${vocab.map((w) => `${w[0]}=${w[1]}(${w[2]})`).join(", ")}`);
+}
