@@ -11,13 +11,17 @@ jobs:
         with: { node-version: 22 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
+      - run: python3 -m pip install -q pillow
       - name: Create Android project
         run: |
-          mkdir -p www && cp -r index.html style.css app.js map.js sw.js data f www/
+          mkdir -p www && cp -r index.html style.css app.js map.js sw.js data f icons manifest.webmanifest www/
           npm init -y >/dev/null
           npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor-community/text-to-speech@6
-          echo '{"appId":"io.github.hdong3512.nihongo10","appName":"일본 가기 전 10문장","webDir":"www"}' > capacitor.config.json
+          echo '{"appId":"io.github.hdong3512.nihongo10","appName":"이쿠조!","webDir":"www"}' > capacitor.config.json
           npx cap add android
+          # 앱 아이콘과 시작 화면을 우리 것으로 바꿉니다.
+          cp -r android-res/. android/app/src/main/res/
+          find android/app/src/main/res -name splash.png -exec python3 tools/make-splash.py {} +
           sed -i 's#</manifest>#<queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries><uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/><uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/></manifest>#' android/app/src/main/AndroidManifest.xml
       - name: Keep the same debug signing key
         uses: actions/cache@v4

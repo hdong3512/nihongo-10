@@ -97,7 +97,7 @@ function bind(root) {
 const NAV = { home: ["단어", () => home()], book: ["회화", () => book()], map: ["지도", () => mapPage()], ai: ["AI 추천", () => aiPage()] };
 function view(h, on = {}, back = home, tab = "home") {
   BACK = back; theme();
-  $("#hd").innerHTML = `${back ? '<button class="g" id="bk" aria-label="뒤로">←</button>' : ""}<span>10 PHRASES</span><small>${esc(S.level)}</small><button class="g" id="fd" aria-label="단어 검색"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button><button class="g" id="set" aria-label="설정">⚙</button>`;
+  $("#hd").innerHTML = `${back ? '<button class="g" id="bk" aria-label="뒤로">←</button>' : ""}<img src="icons/icon-192.png" alt="" width="28" height="28" style="border-radius:7px"><span>이쿠조!</span><small>${esc(S.level)}</small><button class="g" id="fd" aria-label="단어 검색"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button><button class="g" id="set" aria-label="설정">⚙</button>`;
   $("#nv").innerHTML = Object.entries(NAV).map(([k, [n]]) => `<button data-t="${k}" class="${k === tab ? "on" : ""}">${n}</button>`).join("");
   $("#m").innerHTML = h; $("#m").className = h.includes("card flip") ? "stage" : "";
   if (back) $("#bk").onclick = goBack;
