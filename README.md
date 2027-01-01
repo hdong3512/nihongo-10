@@ -27,6 +27,7 @@
 - 예문: [TUFS Asian Language Parallel Corpus](https://github.com/matbahasa/TALPCo) (CC BY 4.0)
 - 데이터 만들기: `tools/build-data.py`, `tools/build-data.mjs`
 - 한글 발음: kuromoji (Apache-2.0). AI 문장 해석: 직접 번역 또는 M2M100 (MIT)
+- 도보 길찾기: OSRM, routing.openstreetmap.de (FOSSGIS)
 - 지도: OpenFreeMap, © OpenStreetMap 기여자, Leaflet (BSD-2), MapLibre GL (BSD-3)
 - 음성: 브라우저 음성, 안드로이드는 @capacitor-community/text-to-speech (MIT)
 
