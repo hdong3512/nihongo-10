@@ -340,8 +340,11 @@ function aiLesson(data) {
   }));
   // 3. AI 답변에 자주 나온 단어 (사전에 있는 두 글자 이상의 한자·가타카나 단어)
   const seen = new Set();
+  // 긴 단어의 일부(タイプ 속 タイ, 化粧品 속 化粧)는 세지 않습니다.
+  const whole = (ja) => { const c = /^[ァ-ヺー]+$/.test(ja) ? "ァ-ヺー" : "一-龯々ァ-ヺー"; return new RegExp(`(?<![${c}])${ja}(?![${c}])`); };
   const vocab = ALL.filter((w) => w.pos && w.ja.length >= 2 && /^[一-龯々ァ-ヺー]+$/.test(w.ja))
-    .map((w) => ({ w, n: who((t) => t.includes(w.ja)) })).filter((x) => x.n >= 2)
+    .filter((w) => !["ケア"].includes(w.ja) && answers.some((x) => x.text.includes(w.ja)))
+    .map((w) => { const re = whole(w.ja); return { w, n: who((t) => re.test(t)) }; }).filter((x) => x.n >= 2)
     .sort((a, b) => b.n - a.n || LEVELS.indexOf(a.w.lv) - LEVELS.indexOf(b.w.lv))
     .filter(({ w }) => !seen.has(w.ja) && seen.add(w.ja)).slice(0, 10);
   return { models, situations, names, vocab };
